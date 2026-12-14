@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+out/
+outputs/
+multirun/
+*.npz
+*.npy
+*.h5
+*.pt
+*.ckpt
+.ipynb_checkpoints/
