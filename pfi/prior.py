@@ -6,7 +6,9 @@ Training (latents of all training frames from pfi.embed):
   python -m pfi.prior --emb Z.npy --data <dataset>.h5 --out <dir> --kmax 75 \
       --emb2 traj/emb.npy --data2 traj/meta.h5 --mix2 0.5 --kmax2 200                  # distilled prior (Sec. 4.3)
 
-In the planner (pfi.evaluate prior=<dir>): the prior mean is the initial CEM mean at every replanning step.
+In the planner (pfi.evaluate prior=<dir>): the prior mean is the initial CEM mean at every replanning step.  With
+receding_horizon < horizon, CEM's warm start keeps the unexecuted blocks of the previous plan and the prior fills the
+rest; the reported runs execute the whole plan (receding_horizon = horizon).
 With prior_only=true the mean is executed without search; this is the imitation reference of the paper.
 """
 from __future__ import annotations
@@ -69,7 +71,8 @@ def _embed(model, info, device):
 
 
 def install_prior(model, solver, process, plan_cfg, path, only=False, device="cuda"):
-    """Start every CEM search from the prior mean (only=False), or execute the prior mean without search (only=True)."""
+    """Start every CEM search from the prior mean (only=False), or execute the prior mean without search (only=True).
+    A warm start from the previous plan (init_action) keeps its blocks; the prior mean fills the remaining ones."""
     net, cfg = load_prior(path, device)
     H, block = int(plan_cfg.horizon), int(plan_cfg.action_block)
     A = int(cfg["A"])

@@ -392,5 +392,3 @@ class PlanHook:
                              "true_gt_pred": float((tc > pc).mean()), "err_l2_last": float(err[sel, -1].mean())}
         return rep
 
-
-# ------------------------------------------------------------------------------------------ clean goal / start frames

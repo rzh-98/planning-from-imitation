@@ -68,12 +68,17 @@ class SlowBasis:
 
 def load_frames(model, h5_path, n_frames=20000, stride=5, device="cuda", seed=0, cache=None, chunk=20):
     """Latents of about `n_frames` training frames for the slow-feature basis: runs of `chunk` consecutive frames at
-    action-block boundaries, drawn at random.  Returns (Z on device, ep, step); cached in `cache` (.npz) if given."""
-    import h5py
-    import hdf5plugin  # noqa: F401  (compression filter of the released data sets)
+    action-block boundaries, drawn at random.  Returns (Z on device, ep, step); cached in `cache` (.npz) if given.
+    A cache written for another data set or other settings raises an error instead of being reused."""
+    meta = np.array([os.path.basename(str(h5_path)), str(n_frames), str(stride), str(seed), str(chunk)])
     if cache and os.path.exists(cache):
         d = np.load(cache)
+        if "meta" in d.files and [str(x) for x in d["meta"]] != [str(x) for x in meta]:
+            raise ValueError(f"sfa_cache {cache} holds frames of {[str(x) for x in d['meta']]}, not of {[str(x) for x in meta]} "
+                             "(data set, frames, stride, seed, chunk); pass another sfa_cache path")
         return torch.from_numpy(d["Z"]).to(device), d["ep"], d["step"]
+    import h5py
+    import hdf5plugin  # noqa: F401  (compression filter of the released data sets)
     with h5py.File(h5_path, "r") as f:
         ep_col = "episode_idx" if "episode_idx" in f else "ep_idx"
         ep_all, step_all = f[ep_col][:], f["step_idx"][:]
@@ -90,7 +95,7 @@ def load_frames(model, h5_path, n_frames=20000, stride=5, device="cuda", seed=0,
     if cache:
         os.makedirs(os.path.dirname(cache) or ".", exist_ok=True)
         tmp = cache + f".tmp{os.getpid()}.npz"
-        np.savez(tmp, Z=Z.cpu().numpy(), ep=ep, step=step)
+        np.savez(tmp, Z=Z.cpu().numpy(), ep=ep, step=step, meta=meta)
         os.replace(tmp, cache)
     return Z, ep, step
 

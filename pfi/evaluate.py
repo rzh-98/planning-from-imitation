@@ -64,7 +64,7 @@ def install_start_noise(policy, n_steps, seed):
 
 def install_cross_goals(n_episodes, seed):
     """Episode i keeps its start and receives the goal frame and goal state of episode perm[i], a random derangement of
-    the evaluated episodes.  The goal is a state of the data that the trajectory of the start does not visit."""
+    the evaluated episodes: no episode keeps its own goal."""
     import stable_worldmodel.world.world as W
     p = np.random.default_rng(int(seed) + 777).permutation(n_episodes)
     perm = np.empty_like(p)
@@ -99,6 +99,8 @@ def run(cfg: DictConfig):
     oracle = str(cfg.get("oracle", "none"))
     record, audit = bool(cfg.get("record", False)), bool(cfg.get("audit", False))
     assert not (audit and oracle != "none"), "audit=true needs the world model's own rollout (oracle=none)"
+    assert not (audit and record), "audit=true and record=true are separate runs (the audit's cost call would replace " \
+                                   "the CEM candidates kept for the replay)"
 
     # simulator copies for the oracle predictor, the audit and the recording (created before CUDA is initialised)
     sim, kind = None, None
